@@ -128,30 +128,6 @@ def header():
     return p
 
 
-def nyaylink():
-    """The worked example from the NyayLink home page."""
-    p = Panel(650, "#140b06", "NyayLink example. You write: My landlord has not returned my security deposit, three months "
-              "after I moved out. NyayLink explains the kind of matter, what to keep ready and what usually comes next.", 13)
-    court = Image.open(SRC / "court.webp")
-    p.defs.append('<linearGradient id="g" x2="0" y2="1"><stop offset=".35" stop-color="#140b06" stop-opacity="0"/>'
-                  '<stop offset="1" stop-color="#140b06"/></linearGradient>')
-    p.add(f'<image width="{W}" height="220" href="{uri(court, 84)}"/><rect width="{W}" height="221" fill="url(#g)"/>')
-    x, cream, gold = 56, "#fff3df", "#e9b765"
-    for i, (s, t, d) in enumerate((("My landlord has not returned my security", .2, 1.1),
-                                   ("deposit, three months after I moved out.", 1.3, 1.1))):
-        y = 288 + i * 60
-        p.wipe(ink(BOLD, s, x, y, 50, cream, -.5), x, y - 46, BOLD.width(s, 50, -.5) + 4, 62, t, d, len(s))
-    rows = (("Kind of matter", "Renting and tenancy"),
-            ("Keep ready", "Rent agreement, deposit receipt, messages"),
-            ("What comes next", "A written notice asking for the deposit back"))
-    for i, (k, v) in enumerate(rows):
-        y = 446 + i * 68
-        p.add(f'<path d="M{x} {y - 44}H{W - x}" stroke="{gold}" stroke-opacity=".32" stroke-width="1.5"/>'
-               + ink(TEXT, k, x, y, 32, gold))
-        p.fade(ink(TEXT, v, 360, y, 32, cream), 2.9 + i * .7)
-    return p
-
-
 def docsdrive():
     """Scenario 02 from the DocsDrive repository: a default port changes."""
     p = Panel(560, "#1530f0", "DocsDrive example. A pull request changes DEFAULT_PORT from 8080 to 3000 in config.py. "
@@ -195,7 +171,7 @@ def repo_vitals():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for name, make in (("header", header), ("nyaylink", nyaylink), ("docsdrive", docsdrive), ("repo-vitals", repo_vitals)):
+    for name, make in (("header", header), ("docsdrive", docsdrive), ("repo-vitals", repo_vitals)):
         panel = make()
         for suffix, moving in (("", True), ("-still", False)):
             f = OUT / f"{name}{suffix}.svg"
