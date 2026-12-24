@@ -1,31 +1,9 @@
-<div align="center">
+<a href="https://rushan-advani.vercel.app"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg"><img src="assets/hero.svg" width="100%" align="top" alt="Rushan Advani. I build startups, hackathon projects and combat robots. A combat robot saws across the banner and turns everything behind it into text."></picture></a>
 
-<h3><code>rushanadv@github ~ $ ./retrieval-trace.sh</code></h3>
-<img src="./retrieval-trace.svg" width="860" alt="Animated terminal: an AI agent asks what app/terminal does in docs-drive and the XERJ Corpus Hub returns one worked reference credited to @rushanadv; a second command prints the NyayLink summary. Illustrative trace built from hub.xerj.org/contributors/rushanadv." />
-<br>
+I'm a student developer. I write Java and Python, I'm teaching myself Spring Boot, and most of what I ship starts at a hackathon. Before code it was robots: a line follower, a pick-and-place arm, and the one with the saw up there, built for the COMFEST'24 Robowar in Kanpur.
 
-<h3><code>rushanadv@github ~ $ ./contributions-calendar.sh</code></h3>
-<img src="./contrib-iso.svg" width="860" alt="Contributions calendar" />
-<br>
+I'm open to internships and freelance work. Say hi through [my portfolio](https://rushan-advani.vercel.app) or [LinkedIn](https://www.linkedin.com/in/rushan-advani-98b815409/).
 
-<h3><code>rushanadv@github ~ $ ./suggested-tracks.sh</code></h3>
-<table width="860">
-  <tr>
-    <td align="center" width="430">
-      <a href="https://open.spotify.com/track/09mEdoA6zrmBPgTEN5qXmN" target="_blank">
-        <img src="./spotify-track-1.svg" width="420" alt="Call Out My Name - The Weeknd" />
-      </a>
-    </td>
-    <td align="center" width="430">
-      <a href="https://open.spotify.com/track/3SAga35lAPYdjj3qyfEsCF" target="_blank">
-        <img src="./spotify-track-2.svg" width="420" alt="Feel It (From “Invincible”) - d4vd" />
-      </a>
-    </td>
-  </tr>
-</table>
-<br>
+### Things I've built
 
-<h3><code>rushanadv@github ~ $ ls ./badges</code></h3>
-<a href="https://hub.xerj.org/contributors/rushanadv"><img src="https://hub.xerj.org/contributors/rushanadv/badge.svg" alt="XERJ Corpus Hub contributor badge" /></a>
-
-</div>
+<a href="https://www.nyay.link/"><img src="assets/nyaylink.svg" width="100%" align="top" alt="NyayLink. Legal help in plain language, and advocates with upfront fees. My startup, live now."></a><a href="https://vaani-mu.vercel.app"><img src="assets/vaani.svg" width="50%" align="top" alt="Vaani. Learn sign language with your hand or your cursor."></a><a href="https://window-sill.vercel.app/"><img src="assets/sill.svg" width="50%" align="top" alt="Sill. The real sky over any city, from a window seat."></a><a href="https://fasalniti-ftw.vercel.app/"><img src="assets/fasalniti.svg" width="50%" align="top" alt="FasalNiti. Tells a farmer where to sell, and what comes home after costs."></a><a href="https://guru-kul-ai.vercel.app/"><img src="assets/gurukul-ai.svg" width="50%" align="top" alt="GuruKul AI. Turns a syllabus into a map, then tells you what to study today."></a><a href="https://life-rpg-jade.vercel.app/"><img src="assets/liferpg.svg" width="50%" align="top" alt="LifeRPG. Real habits level up your character. Team build, 24 hours."></a><a href="https://github.com/Vlyxir/envidff"><img src="assets/repo-vitals.svg" width="50%" align="top" alt="repo-vitals. Six repo health tools in one C++ binary. Team build, 72 hours."></a><a href="https://sword-history.vercel.app/"><img src="assets/sword-history.svg" width="100%" align="top" alt="Sword History. Fifteen blades across five thousand years."></a>
