@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the profile README art. Run by hand, only when something changes.
 
-    pip install pillow numpy fonttools brotli
+    pip install pillow fonttools brotli
     python art/build.py
 
 Every panel is drawn in its finished state, with motion added on top. Each one
@@ -10,8 +10,7 @@ also has a still copy, which the README shows to people who ask for less motion.
 import base64, io
 from html import escape
 from pathlib import Path
-import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -97,17 +96,20 @@ def mono(s, x, y, size, fill, weight=400):
 def header():
     H, ps = 560, 560
     p = Panel(H, "#0b0a0d", "Rushan Advani. Student dev, aspiring developer.", 1)
-    photo = Image.open(SRC / "me.webp").convert("RGB").resize((ps, ps), Image.LANCZOS)
-    a = Image.open(SRC / "me-depth.webp").convert("L").resize((ps, ps), Image.LANCZOS)
-    a = a.point(lambda v: 255 if v > 26 else 0).filter(ImageFilter.GaussianBlur(1.6))
-    # The shoulders run off the photo, so let them fall into the dark.
-    a = np.array(a) / 255
-    ramp = np.ones(ps)
-    ramp[:150] = np.linspace(0, 1, 150) ** 1.4
-    ramp[-150:] = ramp[:150][::-1]
-    a = a * ramp[None, :]
-    photo.putalpha(Image.fromarray((a * 255).astype("uint8")))
-    p.add(f'<image x="{(W - ps) // 2}" y="6" width="{ps}" height="{ps}" href="{uri(photo, 88)}"/>')
+    # A faceless figure set in type: its light follows the outline alone.
+    x0 = (W - ps) // 2
+    figure = Image.open(SRC / "silhouette.webp").convert("RGB")
+    p.defs.append(f'<mask id="figure" maskUnits="userSpaceOnUse" x="{x0}" y="6" width="{ps}" height="{ps}">'
+                  f'<image x="{x0}" y="6" width="{ps}" height="{ps}" href="{uri(figure, 84)}"/></mask>'
+                  '<linearGradient id="light" gradientUnits="userSpaceOnUse" x1="320" x2="880"><stop offset=".25" stop-color="#ffc26b"/>'
+                  '<stop offset=".75" stop-color="#7f95ff"/></linearGradient>')
+    words = "NyayLink.DocsDrive.repo-vitals.Java.Python.Spring-Boot.student.aspiring.developer."
+    size, n = 10, 94
+    rows = "".join(
+        f'<text class="m" x="{x0}" y="{y}" textLength="{ps}">{(words * 3)[(k := i * 29 % len(words)):k + n]}</text>'
+        for i, y in enumerate(range(12, H + 9, 9)))
+    p.add(f'<g mask="url(#figure)"><rect x="{x0}" y="6" width="{ps}" height="{ps}" fill="url(#light)" opacity=".28"/>'
+          f'<g fill="url(#light)" font-size="{size}" font-weight="700">{rows}</g></g>')
     white, edge, size = "#f3efe9", 44, 100
     gap = 118                                   # room for the neck between the two words
     track = -.012
