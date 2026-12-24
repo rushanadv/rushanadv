@@ -3,11 +3,15 @@
 
     pip install pillow numpy fonttools brotli
     python art/build.py
+
+Every panel is drawn in its finished state, with motion added on top. Each one
+also has a still copy, which the README shows to people who ask for less motion.
 """
 import base64, io
+from html import escape
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -15,183 +19,185 @@ from fontTools.pens.transformPen import TransformPen
 
 SRC = Path(__file__).parent / "src"
 OUT = Path(__file__).parent.parent / "assets"
-YELLOW, BLACK, WHITE = "#ffc21a", "#000", "#fff"
+W = 1200
 
 
 class Face:
     def __init__(self, wght, wdth):
-        f = TTFont(SRC / "archivo.woff2")
-        self.f = instantiateVariableFont(f, {"wght": wght, "wdth": wdth})
+        self.f = instantiateVariableFont(TTFont(SRC / "archivo.woff2"), {"wght": wght, "wdth": wdth})
         self.gs, self.cmap = self.f.getGlyphSet(), self.f.getBestCmap()
         self.upm = self.f["head"].unitsPerEm
 
     def width(self, s, size, track=0):
-        return sum(self.gs[self.cmap[ord(c)]].width * size / self.upm + track for c in s)
+        return sum(self.gs[self.cmap[ord(c)]].width * size / self.upm + track for c in s) - track
 
     def path(self, s, x, y, size, track=0):
-        k, pen = size / self.upm, SVGPathPen(self.gs, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+        k = size / self.upm
+        pen = SVGPathPen(self.gs, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
         for c in s:
             g = self.gs[self.cmap[ord(c)]]
             g.draw(TransformPen(pen, (k, 0, 0, -k, x, y)))
             x += g.width * k + track
         return pen.getCommands()
 
-    def wrap(self, s, size, maxw):
-        lines = [""]
-        for w in s.split():
-            t = (lines[-1] + " " + w).strip()
-            if self.width(t, size) > maxw and lines[-1]:
-                lines.append(w)
-            else:
-                lines[-1] = t
-        return lines
+
+NAME, BOLD, TEXT = Face(850, 74), Face(680, 96), Face(480, 100)
 
 
-HEAVY, TEXT = Face(900, 112), Face(560, 100)
-
-
-def uri(im, q=82):
+def uri(im, q=86):
     b = io.BytesIO()
     im.save(b, "WEBP", quality=q, method=6)
     return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode()
 
 
-def cutout(name, width, tol=14):
-    """Object photos sit on black: flood the background away from the edges."""
-    im = Image.open(SRC / f"{name}.webp").convert("L")
-    pad = Image.new("L", (im.width + 2, im.height + 2), 0)
-    pad.paste(im, (1, 1))
-    ImageDraw.floodfill(pad, (0, 0), 255, thresh=tol)
-    before = Image.new("L", pad.size, 0)
-    before.paste(im, (1, 1))
-    bg = (np.array(pad) == 255) & (np.array(before) <= tol)
-    a = Image.fromarray(((~bg) * 255).astype("uint8")).filter(ImageFilter.MedianFilter(3))
-    a = a.filter(ImageFilter.GaussianBlur(.7))
-    out = Image.merge("LA", (before, a)).convert("RGBA")
-    out = out.crop(a.getbbox())
-    return out.resize((width, round(out.height * width / out.width)), Image.LANCZOS)
+class Panel:
+    """An SVG with a looping timeline measured in seconds."""
+
+    def __init__(self, h, ground, label, loop):
+        self.h, self.ground, self.label, self.loop = h, ground, label, loop
+        self.body, self.defs, self.css, self.n = [], [], [], 0
+
+    def add(self, s):
+        self.body.append(s)
+
+    def _key(self, prop, a, b, t0, t1, ease):
+        self.n += 1
+        p = lambda t: f"{100 * t / self.loop:.2f}%"
+        self.css.append(f"@keyframes k{self.n}{{0%,{p(t0)}{{{prop}:{a}}}{p(t1)},100%{{{prop}:{b}}}}}"
+                        f".a{self.n}{{animation:k{self.n} {self.loop}s {ease} infinite}}")
+        return f"a{self.n}"
+
+    def fade(self, s, t, d=.45):
+        self.add(f'<g class="{self._key("opacity", 0, 1, t, t + d, "ease-out")}">{s}</g>')
+
+    def wipe(self, s, x, y, w, h, t, d, steps=0):
+        """Uncover from left to right, as if typed or drawn."""
+        c = self._key("transform", "scaleX(0)", "scaleX(1)", t, t + d, f"steps({steps})" if steps else "ease-in-out")
+        self.defs.append(f'<clipPath id="c{self.n}"><rect class="{c}" x="{x}" y="{y}" width="{w}" height="{h}" '
+                         f'style="transform-origin:{x}px 0"/></clipPath>')
+        self.add(f'<g clip-path="url(#c{self.n})">{s}</g>')
+
+    def svg(self, moving=True):
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {self.h}" role="img" aria-label="{escape(self.label)}">'
+                f'<defs><clipPath id="frame"><rect width="{W}" height="{self.h}" rx="18"/></clipPath>{"".join(self.defs)}</defs>'
+                '<style>.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;white-space:pre}'
+                f'{"".join(self.css) if moving else ""}</style>'
+                f'<g clip-path="url(#frame)"><rect width="{W}" height="{self.h}" fill="{self.ground}"/>{"".join(self.body)}</g></svg>')
 
 
-def hero(animated=True):
-    W, H = 1200, 560
-    ps, px, py = 556, 644, 4                    # portrait size and position
-
-    photo = Image.open(SRC / "me.webp").convert("L").resize((ps, ps), Image.LANCZOS)
-    depth = Image.open(SRC / "me-depth.webp").convert("L").resize((ps, ps), Image.LANCZOS)
-    alpha = depth.point(lambda v: 255 if v > 26 else 0).filter(ImageFilter.GaussianBlur(1.1))
-    lum = np.array(photo) / 255
-    contrast = Image.fromarray((np.clip((lum - .03) * 1.18, 0, 1) * 255).astype("uint8"))
-    cut = Image.merge("LA", (contrast, alpha)).convert("RGBA")
-    a = np.array(alpha) / 255
-    m = np.clip(np.clip((lum - .1) / .62, 0, 1) ** 1.05 + .2, 0, 1) * a
-    mask = Image.fromarray((m * 255).astype("uint8")).convert("RGB")
-
-    words = "NyayLink  DocsDrive  repo-vitals  Java  Python  Spring-Boot  DSA  student  aspiring  developer  "
-
-    def rows(x, y0, y1, n, size, lh):
-        out, i, y = [], 0, y0
-        stream = words * 4
-        while y < y1:
-            o = (i * 37) % len(words)
-            s = stream[o:o + n].replace(" ", ".")
-            out.append(f'<text x="{x}" y="{y}" textLength="{n * size * .6:.0f}">{s}</text>')
-            y += lh
-            i += 1
-        return "".join(out)
-
-    x0, size = 56, 150
-    name = HEAVY.path("Rushan", x0, 236, size, -3) + HEAVY.path("Advani", x0, 374, size, -3)
-    before = TEXT.path("Student dev", x0 + 4, 450, 50)
-    after = TEXT.path("Aspiring dev", x0 + 4, 450, 50)
-
-    # A typing cursor sweeps left to right: photo to text, hold, then back.
-    dur, cw, kt = 14, 22, "0;.12;.34;.62;.84;1"
-
-    def anim(attr, vals):
-        return (f'<animate attributeName="{attr}" dur="{dur}s" repeatCount="indefinite" '
-                f'keyTimes="{kt}" values="{vals}"/>')
-
-    if animated:
-        clip = (f'<rect width="0" height="{H}">' + anim("x", f"0;0;0;0;{W};{W}")
-                + anim("width", f"0;0;{W};{W};0;0") + "</rect>")
-        caret = (f'<rect x="-{cw}" width="{cw}" height="{H}" fill="#fff">'
-                 f'<animate attributeName="x" dur="{dur}s" repeatCount="indefinite" '
-                 f'keyTimes="0;.12;.34;.3401;.62;.84;1" '
-                 f'values="-{cw};-{cw};{W};-{cw};-{cw};{W};{W}"/></rect>')
-    else:
-        # Without motion, stop the cursor halfway through the face.
-        mid = px + ps // 2
-        clip = f'<rect x="{mid}" width="{W}" height="{H}"/>'
-        caret = f'<rect x="{mid - cw // 2}" width="{cw}" height="{H}" fill="#fff"/>'
-
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Rushan Advani. Student dev, aspiring dev.">
-<defs>
-<clipPath id="cut">{clip}</clipPath>
-<clipPath id="name"><path d="{name}"/></clipPath>
-<mask id="face" maskUnits="userSpaceOnUse" x="{px}" y="{py}" width="{ps}" height="{ps}"><image x="{px}" y="{py}" width="{ps}" height="{ps}" href="{uri(mask, 78)}"/></mask>
-</defs>
-<style>text{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}}</style>
-<rect width="{W}" height="{H}" fill="{YELLOW}"/>
-<image x="{px}" y="{py}" width="{ps}" height="{ps}" href="{uri(cut)}"/>
-<path d="{name}{before}"/>
-<g clip-path="url(#cut)">
-<rect width="{W}" height="{H}"/>
-<g fill="{YELLOW}" font-weight="700">
-<g mask="url(#face)" font-size="8.5"><rect x="{px}" y="{py}" width="{ps}" height="{ps}" opacity=".34"/>{rows(px, 6, H + 6, 110, 8.5, 7)}</g>
-<g clip-path="url(#name)" font-size="10">{rows(x0, 112, 392, 104, 10, 8.5)}</g>
-</g>
-<path d="{name}" fill="none" stroke="{YELLOW}" stroke-width="1.5"/>
-<path d="{after}" fill="{WHITE}"/>
-</g>
-{caret}
-</svg>'''
+def ink(face, s, x, y, size, fill, track=0):
+    return f'<path fill="{fill}" d="{face.path(s, x, y, size, track)}"/>'
 
 
-def tile(slug, title, desc, yellow, W=600, H=420, img_w=300, pos=None, size=62, maxw=None, tol=14):
-    bg, fg, sub = (YELLOW, BLACK, BLACK) if yellow else (BLACK, YELLOW, WHITE)
-    im = cutout(slug, img_w, tol)
-    x, y = pos or (W - img_w - 24, 24)
-    pad, ds = 34, 29
-    lines = TEXT.wrap(desc, ds, maxw or W - pad * 2)
-    base = H - 34 - (len(lines) - 1) * 37
-    d = "".join(TEXT.path(t, pad, base + i * 37, ds) for i, t in enumerate(lines))
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="{title}. {desc}">'
-            f'<rect width="{W}" height="{H}" fill="{bg}"/>'
-            f'<image x="{x}" y="{y}" width="{im.width}" height="{im.height}" href="{uri(im)}"/>'
-            f'<path fill="{fg}" d="{HEAVY.path(title, pad, base - (50 if size < 70 else 58), size, -1)}"/>'
-            f'<path fill="{sub}" d="{d}"/></svg>')
+def mono(s, x, y, size, fill, weight=400):
+    return (f'<text class="m" x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" '
+            f'textLength="{len(s) * size * .602:.0f}">{escape(s)}</text>')
 
 
-def stack():
-    """Solid names are in use now. The outlined one is still ahead."""
-    W, H, size = 1200, 420, 84
-    items = [("Java", "What I build with. Halfway through DSA.", True),
-             ("Python", "DSA, started in college.", True),
-             ("Spring Boot", "Next, once I finish Java.", False)]
-    out = ""
-    for i, (n, d, now) in enumerate(items):
-        y = 116 + i * 118
-        style = f'fill="{BLACK}"' if now else f'fill="none" stroke="{BLACK}" stroke-width="2.5"'
-        out += f'<path {style} d="{HEAVY.path(n, 34, y, size, -1)}"/>'
-        out += f'<path d="{TEXT.path(d, 640, y - 4, 29)}"/>'
-    label = ". ".join(f"{n}: {d}" for n, d, _ in items)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="{label}">'
-            f'<rect width="{W}" height="{H}" fill="{YELLOW}"/>{out}</svg>')
+def header():
+    H, ps = 560, 560
+    p = Panel(H, "#0b0a0d", "Rushan Advani. Student dev, aspiring developer.", 1)
+    photo = Image.open(SRC / "me.webp").convert("RGB").resize((ps, ps), Image.LANCZOS)
+    a = Image.open(SRC / "me-depth.webp").convert("L").resize((ps, ps), Image.LANCZOS)
+    a = a.point(lambda v: 255 if v > 26 else 0).filter(ImageFilter.GaussianBlur(1.6))
+    # The shoulders run off the photo, so let them fall into the dark.
+    a = np.array(a) / 255
+    ramp = np.ones(ps)
+    ramp[:150] = np.linspace(0, 1, 150) ** 1.4
+    ramp[-150:] = ramp[:150][::-1]
+    a = a * ramp[None, :]
+    photo.putalpha(Image.fromarray((a * 255).astype("uint8")))
+    p.add(f'<image x="{(W - ps) // 2}" y="6" width="{ps}" height="{ps}" href="{uri(photo, 88)}"/>')
+    white, edge, size = "#f3efe9", 44, 100
+    gap = 118                                   # room for the neck between the two words
+    track = -.012
+    natural = NAME.width("RUSHAN", 1, track) + NAME.width("ADVANI", 1, track)
+    size = (W - 2 * edge - gap) / natural
+    x2 = W - edge - NAME.width("ADVANI", size, track * size)
+    p.css.append("@keyframes up{from{transform:translateY(105%)}}"
+                 ".u{transform-box:fill-box;animation:up 1.1s cubic-bezier(.16,1,.3,1) both}")
+    base = 512
+    p.defs.append(f'<clipPath id="line"><rect y="{base - size * .8:.0f}" width="{W}" height="{size * .86:.0f}"/></clipPath>')
+    p.add('<g clip-path="url(#line)">')
+    for word, x, d in (("RUSHAN", edge, .1), ("ADVANI", x2, .22)):
+        p.add(f'<path class="u" style="animation-delay:{d}s" fill="{white}" d="{NAME.path(word, x, base, size, track * size)}"/>')
+    p.add("</g>")
+    p.add(ink(BOLD, "Student dev,", edge, 74, 34, white) + ink(BOLD, "aspiring developer.", edge, 114, 34, white))
+    for i, s in enumerate(("Working on", "NyayLink.")):
+        p.add(ink(BOLD, s, W - edge - BOLD.width(s, 34), 74 + 40 * i, 34, white))
+    return p
 
 
-TILES = {
-    "nyaylink": dict(title="NyayLink", desc="Legal help in plain language. My startup, being redesigned right now.",
-                     yellow=False, W=1200, img_w=530, pos=(640, 40), size=100, maxw=560),
-    "docsdrive": dict(title="DocsDrive", desc="Catches docs that go wrong when a pull request changes the code.", yellow=True, img_w=300, pos=(270, 22)),
-    "repo-vitals": dict(title="repo-vitals", desc="Six repo health tools in one C++ binary. Team build, 72 hours.", yellow=False, img_w=165, pos=(400, 18)),
-}
+def nyaylink():
+    """The worked example from the NyayLink home page."""
+    p = Panel(650, "#140b06", "NyayLink example. You write: My landlord has not returned my security deposit, three months "
+              "after I moved out. NyayLink explains the kind of matter, what to keep ready and what usually comes next.", 13)
+    court = Image.open(SRC / "court.webp")
+    p.defs.append('<linearGradient id="g" x2="0" y2="1"><stop offset=".35" stop-color="#140b06" stop-opacity="0"/>'
+                  '<stop offset="1" stop-color="#140b06"/></linearGradient>')
+    p.add(f'<image width="{W}" height="220" href="{uri(court, 84)}"/><rect width="{W}" height="221" fill="url(#g)"/>')
+    x, cream, gold = 56, "#fff3df", "#e9b765"
+    for i, (s, t, d) in enumerate((("My landlord has not returned my security", .2, 1.1),
+                                   ("deposit, three months after I moved out.", 1.3, 1.1))):
+        y = 288 + i * 60
+        p.wipe(ink(BOLD, s, x, y, 50, cream, -.5), x, y - 46, BOLD.width(s, 50, -.5) + 4, 62, t, d, len(s))
+    rows = (("Kind of matter", "Renting and tenancy"),
+            ("Keep ready", "Rent agreement, deposit receipt, messages"),
+            ("What comes next", "A written notice asking for the deposit back"))
+    for i, (k, v) in enumerate(rows):
+        y = 446 + i * 68
+        p.add(f'<path d="M{x} {y - 44}H{W - x}" stroke="{gold}" stroke-opacity=".32" stroke-width="1.5"/>'
+               + ink(TEXT, k, x, y, 32, gold))
+        p.fade(ink(TEXT, v, 360, y, 32, cream), 2.9 + i * .7)
+    return p
+
+
+def docsdrive():
+    """Scenario 02 from the DocsDrive repository: a default port changes."""
+    p = Panel(560, "#1530f0", "DocsDrive example. A pull request changes DEFAULT_PORT from 8080 to 3000 in config.py. "
+              "DocsDrive finds the sentence in docs/setup.md that still says 8080 and suggests 3000.", 11)
+    x, w, c = 56, W - 112, "#fff"
+    p.add(ink(TEXT, "config.py", x, 74, 30, "#c5ceff"))
+    p.wipe(f'<rect x="{x}" y="96" width="{w}" height="62" fill="#0b1c9e"/>' + mono("- DEFAULT_PORT = 8080", x + 22, 138, 34, "#ffb3b3"),
+           x, 96, w, 62, .4, .6)
+    p.wipe(f'<rect x="{x}" y="158" width="{w}" height="62" fill="#0b1c9e"/>' + mono("+ DEFAULT_PORT = 3000", x + 22, 200, 34, "#a8ffcf"),
+           x, 158, w, 62, 1.1, .6)
+    p.add(ink(TEXT, "docs/setup.md", x, 284, 30, "#c5ceff"))
+    p.add(f'<rect x="{x}" y="306" width="{w}" height="130" fill="#fff"/>')
+    size, a, b, d = 38, "The development server listens on port ", "8080", " by default."
+    tx, ty = x + 26, 388
+    bx = tx + TEXT.width(a, size)
+    bw = BOLD.width(b, size)
+    p.wipe(f'<rect x="{bx - 4:.0f}" y="350" width="{bw + 8:.0f}" height="52" fill="#ffd23f"/>', round(bx - 4), 350, round(bw + 8), 52, 2.6, .5)
+    p.add(ink(TEXT, a, tx, ty, size, "#0b0f2b") + ink(BOLD, b, bx, ty, size, "#0b0f2b") + ink(TEXT, d, bx + bw, ty, size, "#0b0f2b"))
+    p.fade(ink(BOLD, "This sentence is now wrong.", x, 504, 40, c, -.3), 3.6)
+    s = "Suggested fix: 3000"
+    p.fade(ink(BOLD, s, W - x - BOLD.width(s, 40, -.3), 504, 40, "#ffd23f", -.3), 4.7)
+    return p
+
+
+def repo_vitals():
+    """Real leakdog output, on a sample project holding AWS's published example key."""
+    p = Panel(470, "#0a1f18", "repo-vitals example. The command repo-vitals leakdog scan finds a critical AWS access key "
+              "in src/upload.js, line 2. Scanned 3 files, 1 finding.", 9)
+    x, s, mint = 56, 36, "#d8ffea"
+    cmd = "./repo-vitals leakdog scan ."
+    p.add(mono("$", x, 88, s, "#4be39b", 700))
+    cw = s * .602
+    p.wipe(mono(cmd, x + 2 * cw, 88, s, mint, 700), round(x + 2 * cw), 48, round(len(cmd) * cw) + 2, 56, .2, 1.1, len(cmd))
+    p.fade(mono("[CRITICAL]", x, 184, s, "#ff7a6b", 700) + mono("src/upload.js:2", x + 11 * cw, 184, s, mint), 1.6, .1)
+    for i, line in enumerate(("Type: AWS Access Key", "Match: AKIAIOSFODNN7EXAMPLE", "Entropy: 3.7 bits/char (MODERATE)")):
+        p.fade(mono(line, x, 236 + i * 52, s, "#9fd8bd"), 1.8 + i * .15, .1)
+    p.fade(f'<path d="M{x} 368H{W - x}" stroke="#4be39b" stroke-opacity=".4" stroke-width="1.5"/>'
+           + mono("Scanned: 3 files | 1 findings | 1 critical", x, 422, s, mint), 2.5, .1)
+    return p
+
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    (OUT / "hero.svg").write_text(hero())
-    (OUT / "hero-still.svg").write_text(hero(False))
-    (OUT / "stack.svg").write_text(stack())
-    for slug, kw in TILES.items():
-        (OUT / f"{slug}.svg").write_text(tile(slug, **kw))
-    for f in sorted(OUT.iterdir()):
-        print(f"{f.stat().st_size // 1024:5d} KB  {f.name}")
+    for name, make in (("header", header), ("nyaylink", nyaylink), ("docsdrive", docsdrive), ("repo-vitals", repo_vitals)):
+        panel = make()
+        for suffix, moving in (("", True), ("-still", False)):
+            f = OUT / f"{name}{suffix}.svg"
+            f.write_text(panel.svg(moving))
+            print(f"{f.stat().st_size // 1024:4d} KB  {f.name}")
