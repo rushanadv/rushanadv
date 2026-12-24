@@ -12,13 +12,13 @@ Tell it your legal problem in your own words and it helps you with the first ste
 
 Change the code in a pull request and it finds the docs you just made wrong. Built with team HisenBugs for Hacktoberfest.
 
-<a href="https://www.docsdrive.tech/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/docsdrive-still.svg"><img src="assets/docsdrive.svg" width="100%" alt="Example. A pull request changes the default port from 8080 to 3000 in config.py. DocsDrive flags the sentence in docs/setup.md that still says 8080 and suggests 3000."></picture></a>
+<a href="https://www.docsdrive.tech/"><img src="assets/docsdrive.webp" width="100%" alt="The DocsDrive terminal on a retro computer screen, listing commands such as analyze-pr, which checks a GitHub pull request for doc drift."></a>
 
 ## [repo-vitals](https://github.com/Vlyxir/envidff)
 
 Six health checks for a repo in one C++ program, with no third-party libraries. Built with a team in 72 hours.
 
-<a href="https://github.com/Vlyxir/envidff"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/repo-vitals-still.svg"><img src="assets/repo-vitals.svg" width="100%" alt="Example. Running repo-vitals leakdog scan finds a critical AWS access key in src/upload.js, line 2."></picture></a>
+<a href="https://github.com/Vlyxir/envidff"><img src="assets/repo-vitals.webp" width="100%" alt="The repo-vitals menu with its six tools: cfgcheck, codeaudit, dupfinder, envdiff, envlint and leakdog."></a>
 
 ## Tech stack
 

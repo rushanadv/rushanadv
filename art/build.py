@@ -130,50 +130,9 @@ def header():
     return p
 
 
-def docsdrive():
-    """Scenario 02 from the DocsDrive repository: a default port changes."""
-    p = Panel(560, "#1530f0", "DocsDrive example. A pull request changes DEFAULT_PORT from 8080 to 3000 in config.py. "
-              "DocsDrive finds the sentence in docs/setup.md that still says 8080 and suggests 3000.", 11)
-    x, w, c = 56, W - 112, "#fff"
-    p.add(ink(TEXT, "config.py", x, 74, 30, "#c5ceff"))
-    p.wipe(f'<rect x="{x}" y="96" width="{w}" height="62" fill="#0b1c9e"/>' + mono("- DEFAULT_PORT = 8080", x + 22, 138, 34, "#ffb3b3"),
-           x, 96, w, 62, .4, .6)
-    p.wipe(f'<rect x="{x}" y="158" width="{w}" height="62" fill="#0b1c9e"/>' + mono("+ DEFAULT_PORT = 3000", x + 22, 200, 34, "#a8ffcf"),
-           x, 158, w, 62, 1.1, .6)
-    p.add(ink(TEXT, "docs/setup.md", x, 284, 30, "#c5ceff"))
-    p.add(f'<rect x="{x}" y="306" width="{w}" height="130" fill="#fff"/>')
-    size, a, b, d = 38, "The development server listens on port ", "8080", " by default."
-    tx, ty = x + 26, 388
-    bx = tx + TEXT.width(a, size)
-    bw = BOLD.width(b, size)
-    p.wipe(f'<rect x="{bx - 4:.0f}" y="350" width="{bw + 8:.0f}" height="52" fill="#ffd23f"/>', round(bx - 4), 350, round(bw + 8), 52, 2.6, .5)
-    p.add(ink(TEXT, a, tx, ty, size, "#0b0f2b") + ink(BOLD, b, bx, ty, size, "#0b0f2b") + ink(TEXT, d, bx + bw, ty, size, "#0b0f2b"))
-    p.fade(ink(BOLD, "This sentence is now wrong.", x, 504, 40, c, -.3), 3.6)
-    s = "Suggested fix: 3000"
-    p.fade(ink(BOLD, s, W - x - BOLD.width(s, 40, -.3), 504, 40, "#ffd23f", -.3), 4.7)
-    return p
-
-
-def repo_vitals():
-    """Real leakdog output, on a sample project holding AWS's published example key."""
-    p = Panel(470, "#0a1f18", "repo-vitals example. The command repo-vitals leakdog scan finds a critical AWS access key "
-              "in src/upload.js, line 2. Scanned 3 files, 1 finding.", 9)
-    x, s, mint = 56, 36, "#d8ffea"
-    cmd = "./repo-vitals leakdog scan ."
-    p.add(mono("$", x, 88, s, "#4be39b", 700))
-    cw = s * .602
-    p.wipe(mono(cmd, x + 2 * cw, 88, s, mint, 700), round(x + 2 * cw), 48, round(len(cmd) * cw) + 2, 56, .2, 1.1, len(cmd))
-    p.fade(mono("[CRITICAL]", x, 184, s, "#ff7a6b", 700) + mono("src/upload.js:2", x + 11 * cw, 184, s, mint), 1.6, .1)
-    for i, line in enumerate(("Type: AWS Access Key", "Match: AKIAIOSFODNN7EXAMPLE", "Entropy: 3.7 bits/char (MODERATE)")):
-        p.fade(mono(line, x, 236 + i * 52, s, "#9fd8bd"), 1.8 + i * .15, .1)
-    p.fade(f'<path d="M{x} 368H{W - x}" stroke="#4be39b" stroke-opacity=".4" stroke-width="1.5"/>'
-           + mono("Scanned: 3 files | 1 findings | 1 critical", x, 422, s, mint), 2.5, .1)
-    return p
-
-
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for name, make in (("header", header), ("docsdrive", docsdrive), ("repo-vitals", repo_vitals)):
+    for name, make in (("header", header),):
         panel = make()
         for suffix, moving in (("", True), ("-still", False)):
             f = OUT / f"{name}{suffix}.svg"
