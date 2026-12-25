@@ -95,7 +95,7 @@ def mono(s, x, y, size, fill, weight=400):
 
 def header():
     H, ps = 560, 560
-    p = Panel(H, "#0b0a0d", "Rushan Advani. Student dev, aspiring developer.", 1)
+    p = Panel(H, "#0b0a0d", "Rushan Advani.", 1)
     # A faceless figure set in type: its light follows the outline alone.
     x0 = (W - ps) // 2
     figure = Image.open(SRC / "silhouette.webp").convert("RGB")
@@ -124,9 +124,6 @@ def header():
     for word, x, d in (("RUSHAN", edge, .1), ("ADVANI", x2, .22)):
         p.add(f'<path class="u" style="animation-delay:{d}s" fill="{white}" d="{NAME.path(word, x, base, size, track * size)}"/>')
     p.add("</g>")
-    p.add(ink(BOLD, "Student dev,", edge, 74, 34, white) + ink(BOLD, "aspiring developer.", edge, 114, 34, white))
-    for i, s in enumerate(("Working on", "NyayLink.")):
-        p.add(ink(BOLD, s, W - edge - BOLD.width(s, 34), 74 + 40 * i, 34, white))
     return p
 
 

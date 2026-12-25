@@ -1,4 +1,4 @@
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/header-still.svg"><img src="assets/header.svg" width="100%" alt="Rushan Advani. aspiring developer. Working on NyayLink."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/header-still.svg"><img src="assets/header.svg" width="100%" alt="Rushan Advani."></picture>
 
 [Portfolio](https://rushan-advani.vercel.app) and [LinkedIn](https://www.linkedin.com/in/rushan-advani-98b815409/)
 
