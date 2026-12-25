@@ -103,10 +103,10 @@ def header():
                   f'<image x="{x0}" y="6" width="{ps}" height="{ps}" href="{uri(figure, 84)}"/></mask>'
                   '<linearGradient id="light" gradientUnits="userSpaceOnUse" x1="320" x2="880"><stop offset=".25" stop-color="#ffc26b"/>'
                   '<stop offset=".75" stop-color="#7f95ff"/></linearGradient>')
-    words = "NyayLink.DocsDrive.repo-vitals.Java.Python.Spring-Boot.student.aspiring.developer."
+    words = "DocsDrive.repo-vitals.Java.Python.Spring-Boot."
     size, n = 10, 94
     rows = "".join(
-        f'<text class="m" x="{x0}" y="{y}" textLength="{ps}">{(words * 3)[(k := i * 29 % len(words)):k + n]}</text>'
+        f'<text class="m" x="{x0}" y="{y}" textLength="{ps}">{(words * 4)[(k := i * 29 % len(words)):k + n]}</text>'
         for i, y in enumerate(range(12, H + 9, 9)))
     p.add(f'<g mask="url(#figure)"><rect x="{x0}" y="6" width="{ps}" height="{ps}" fill="url(#light)" opacity=".28"/>'
           f'<g fill="url(#light)" font-size="{size}" font-weight="700">{rows}</g></g>')
